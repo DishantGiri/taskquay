@@ -19,6 +19,14 @@ export interface MonthlyReport {
   notCovered: number;
 }
 
+/** The month's real work, loaded before any report is written. */
+export interface MonthOverview {
+  done: { id: string; title: string; project: string; completedAt: string }[];
+  inProgress: number;
+  /** When they last finished something, if this period is empty. */
+  lastFinishedAt: string | null;
+}
+
 export const REPORT_COLUMNS: { key: keyof MonthlyReportRow; label: string; width: number }[] = [
   { key: "did", label: "What did you do?", width: 46 },
   { key: "improved", label: "What did it improve?", width: 28 },

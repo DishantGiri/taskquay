@@ -306,3 +306,54 @@ html.dark .tg-paper {
 .tg-landing .tg-ico {
   color: var(--l-copper);
 }
+
+/* Legal pages: long-form text */
+.tg-legal {
+  max-width: 44rem;
+  color: var(--l-ink-2);
+  line-height: 1.7;
+}
+.tg-legal h1,
+.tg-legal h2,
+.tg-legal strong {
+  color: var(--l-ink);
+}
+.tg-legal h2 {
+  margin-top: 3rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.tg-legal strong {
+  font-weight: 600;
+}
+.tg-legal p,
+.tg-legal ul,
+.tg-legal ol {
+  margin-top: 1rem;
+}
+.tg-legal ul,
+.tg-legal ol {
+  padding-left: 1.25rem;
+}
+.tg-legal ul {
+  list-style: disc;
+}
+.tg-legal ol {
+  list-style: decimal;
+}
+.tg-legal li {
+  margin-top: 0.6rem;
+}
+.tg-legal li::marker {
+  color: var(--l-muted);
+}
+.tg-legal a {
+  color: var(--l-copper);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tg-legal .tg-legal-date {
+  color: var(--l-muted);
+}

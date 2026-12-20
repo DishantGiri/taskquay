@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, useScroll, useSpring } from "framer-motion";
 import { BrandLogo } from "@/components/shared/brand-logo";
@@ -17,6 +18,8 @@ const LINKS = [
 ];
 
 export function LandingNav() {
+  // Section links point back to the homepage from any other page.
+  const base = usePathname() === "/" ? "" : "/";
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const { scrollYProgress } = useScroll();
@@ -57,7 +60,7 @@ export function LandingNav() {
           <ul className="hidden items-center gap-7 lg:flex">
             {LINKS.map((l) => (
               <li key={l.href}>
-                <a href={l.href} className="tg-link">
+                <a href={`${base}${l.href}`} className="tg-link">
                   {l.label}
                 </a>
               </li>
@@ -102,7 +105,7 @@ export function LandingNav() {
           {LINKS.map((l) => (
             <a
               key={l.href}
-              href={l.href}
+              href={`${base}${l.href}`}
               onClick={() => setOpen(false)}
               className="tg-link flex items-center justify-between border-b py-4 !text-xl"
               style={{ borderColor: "var(--l-line)" }}

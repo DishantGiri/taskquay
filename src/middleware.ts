@@ -44,7 +44,10 @@ export default auth((req) => {
   const isApiRoute = pathname.startsWith("/api");
   const isPublicMeetRoute = pathname.startsWith("/meet/");
 
-  if (isApiRoute || isPopupAuthRoute || isPublicMeetRoute) {
+  // Legal pages are public to everyone, signed in or not.
+  const isLegalPage = ["/privacy", "/terms", "/delete-account"].includes(pathname);
+
+  if (isApiRoute || isPopupAuthRoute || isPublicMeetRoute || isLegalPage) {
     return clearLegacyCookies(NextResponse.next());
   }
 

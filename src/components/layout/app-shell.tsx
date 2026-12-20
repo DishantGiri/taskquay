@@ -246,6 +246,13 @@ const NAV_SECTIONS: NavSection[] = [
         roles: ["ADMIN", "MANAGER"],
       },
       {
+        label: "Monthly Report",
+        href: "/monthly-report",
+        icon: LayeredListChecks,
+        classicIcon: LucideListTodo,
+        iconColor: "text-[#B55E27] dark:text-[#E29763]",
+      },
+      {
         label: "Settings",
         href: "/settings",
         icon: LayeredSettings,

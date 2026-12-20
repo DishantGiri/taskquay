@@ -23,6 +23,7 @@ export default function robots(): MetadataRoute.Robots {
           "/team",
           "/departments",
           "/reports",
+          "/monthly-report",
           "/settings",
           "/pending-approval",
           "/google-popup",

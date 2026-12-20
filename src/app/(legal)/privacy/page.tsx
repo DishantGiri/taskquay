@@ -63,7 +63,7 @@ export default function PrivacyPage() {
         <li>Apple: iPhone notifications</li>
         <li>Expo: delivering notifications to the apps</li>
         <li>Resend or our email provider: sending email</li>
-        <li>Groq, Google Gemini or OpenAI: writing meeting summaries and answering questions about a meeting, using its transcript</li>
+        <li>Groq, Google Gemini or OpenAI: writing meeting summaries and answering questions about a meeting, using its transcript, and drafting a monthly work report when someone asks for one, using task titles and descriptions</li>
         <li>LiveKit: carrying audio and video for some meetings</li>
         <li>GIPHY: GIF search, using the words you search for</li>
         <li>DiceBear: avatar pictures</li>

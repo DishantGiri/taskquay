@@ -264,6 +264,15 @@ export function ConversationList({
                           >
                             {title}
                           </span>
+                          {c.type === "GROUP" && (
+                            <span
+                              title={`Group · ${c.members.length} members`}
+                              className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[#EAECF0] bg-[#F4F5F7] px-1.5 py-[1px] text-[10px] font-medium tabular-nums text-[#6B7280] dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-[#9CA3AF]"
+                            >
+                              <Users className="h-2.5 w-2.5" />
+                              {c.members.length}
+                            </span>
+                          )}
                           {c.pinnedAt && (
                             <Pin
                               className="h-3 w-3 shrink-0 rotate-45 text-[#B55E27] dark:text-[#E29763]"

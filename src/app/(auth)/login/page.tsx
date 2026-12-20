@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "@/components/icons";
 import { BrandLogo } from "@/components/shared/brand-logo";
+import { LEGAL_LINKS } from "@/lib/legal";
 import { googleLoginAction } from "@/actions/auth";
 
 function LoginCard() {
@@ -323,6 +324,13 @@ export default function LoginPage() {
           >
             Dishant Giri
           </a>
+          <span className="mt-2 flex justify-center gap-4 lg:justify-end">
+            {LEGAL_LINKS.map((l) => (
+              <Link key={l.href} href={l.href} className="underline-offset-2 hover:underline">
+                {l.label}
+              </Link>
+            ))}
+          </span>
         </footer>
       </div>
     </div>

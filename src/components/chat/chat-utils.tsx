@@ -240,27 +240,38 @@ export function ConversationAvatar({
       .map((w) => w[0]!.toUpperCase())
       .join("");
     const showImage = Boolean(conv.avatarUrl) && !imgFailed;
+    const badgeBox = { sm: "h-4 w-4", md: "h-[18px] w-[18px]", lg: "h-5 w-5" }[size];
+    const badgeIcon = { sm: "h-2.5 w-2.5", md: "h-2.5 w-2.5", lg: "h-3 w-3" }[size];
     return (
-      <span
-        className={cn(
-          "relative flex shrink-0 items-center justify-center overflow-hidden rounded-[14px] font-semibold text-white",
-          box,
-          size === "sm" ? "text-[11px]" : "text-[13px]",
-          showImage && "border border-[#EAECF0] dark:border-white/[0.10]"
-        )}
-        style={showImage ? undefined : { backgroundColor: conv.color }}
-        aria-hidden
-      >
-        {showImage ? (
-          <img
-            src={conv.avatarUrl!}
-            alt=""
-            onError={() => setImgFailed(true)}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          initials || <Users className="h-4 w-4" />
-        )}
+      <span className={cn("relative shrink-0", box)} aria-hidden>
+        <span
+          className={cn(
+            "flex h-full w-full items-center justify-center overflow-hidden rounded-[14px] font-semibold text-white",
+            size === "sm" ? "text-[11px]" : "text-[13px]",
+            showImage && "border border-[#EAECF0] dark:border-white/[0.10]"
+          )}
+          style={showImage ? undefined : { backgroundColor: conv.color }}
+        >
+          {showImage ? (
+            <img
+              src={conv.avatarUrl!}
+              alt=""
+              onError={() => setImgFailed(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            initials || <Users className="h-4 w-4" />
+          )}
+        </span>
+        <span
+          title="Group chat"
+          className={cn(
+            "absolute -bottom-0.5 -right-0.5 flex items-center justify-center rounded-full border-2 border-white bg-[#23262F] text-[#E29763] dark:border-[#13151A] dark:bg-[#232733] dark:text-[#E29763]",
+            badgeBox
+          )}
+        >
+          <Users className={badgeIcon} />
+        </span>
       </span>
     );
   }

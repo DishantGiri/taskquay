@@ -37,7 +37,14 @@ export async function sendExpoPushToUser(params: {
     body: params.body,
     sound: "default",
     priority: "high",
-    channelId: params.category === "call" ? "calls" : params.category === "chat" ? "chat" : "default",
+    channelId:
+      params.category === "call"
+        ? "calls"
+        : params.category === "chat"
+          ? "chat"
+          : params.category === "buzz"
+            ? "buzz"
+            : "default",
     // iOS: calls break through Focus like a phone call would; keep them short-lived.
     ...(params.category === "call" ? { interruptionLevel: "time-sensitive", ttl: 45 } : {}),
     ...(typeof unread === "number" ? { badge: unread } : {}),

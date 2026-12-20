@@ -1,3 +1,4 @@
+import { fileExpiresAt, isExpired } from "@/lib/chat/file-expiry";
 import { prisma } from "@/lib/prisma";
 import { emitChatEvent } from "@/lib/notifications/emitter";
 import { decryptChatContent, encryptChatContent } from "@/lib/chat/crypto";
@@ -21,6 +22,8 @@ export const CHAT_ATTACHMENT_SELECT = {
   fileName: true,
   mimeType: true,
   fileSize: true,
+  storagePath: true,
+  createdAt: true,
 } as const;
 
 export const CHAT_MEETING_INCLUDE = {
@@ -130,8 +133,15 @@ export function serializeMessage(row: MessageRow): ChatMessageDTO {
     attachments: deleted
       ? []
       : row.attachments.map((a) => ({
-          ...a,
+          id: a.id,
+          fileName: a.fileName,
+          mimeType: a.mimeType,
+          fileSize: a.fileSize,
           url: `/api/chat/attachments/${a.id}`,
+          expired: isExpired(a),
+          expiresAt: isExpired(a)
+            ? null
+            : fileExpiresAt(a, Boolean(row.pinnedAt))?.toISOString() ?? null,
         })),
     reactions: deleted ? [] : row.reactions,
     pinnedAt: deleted ? null : row.pinnedAt?.toISOString() ?? null,

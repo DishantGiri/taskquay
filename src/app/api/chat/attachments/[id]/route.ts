@@ -3,6 +3,7 @@ import { readFile, unlink } from "fs/promises";
 import path from "path";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/permissions";
+import { EXPIRY_DAYS, isExpired } from "@/lib/chat/file-expiry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,6 +47,13 @@ export async function GET(
   // Unsent uploads are visible only to the uploader.
   if (!att.messageId && att.uploaderId !== user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  if (isExpired(att)) {
+    return NextResponse.json(
+      { error: `This file expired. Files over 10 MB are deleted after ${EXPIRY_DAYS} days.` },
+      { status: 410 }
+    );
   }
 
   const filePath = resolveUpload(att.storagePath);

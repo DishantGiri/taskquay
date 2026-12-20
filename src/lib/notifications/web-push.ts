@@ -38,7 +38,7 @@ export async function sendWebPushToUser(params: {
   body: string;
   link?: string | null;
   /** "chat" | "call" route to the app's Messages / Calls channels. */
-  category?: "chat" | "call" | "notification";
+  category?: "chat" | "call" | "buzz" | "notification";
   /** Extra fields for the native app only (e.g. call details). */
   data?: Record<string, string | number | boolean | null>;
 }): Promise<void> {

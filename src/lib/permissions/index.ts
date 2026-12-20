@@ -494,6 +494,8 @@ export async function createNotification(params: {
       title: created.title,
       body: created.message,
       link: created.link,
+      // Buzzes use the phone's loudest notification channel.
+      ...(created.type === "POKE" ? { category: "buzz" } : {}),
     }),
     sendNotificationWebhook({
       id: created.id,

@@ -421,7 +421,15 @@ export function CreateTaskDialog({
               <Label>Priority</Label>
               <Select
                 value={priority}
-                onValueChange={(v) => setValue("priority", v as Priority)}
+                onValueChange={(v) => {
+                  const next = v as Priority;
+                  setValue("priority", next);
+                  if (next === "MAYDAY") {
+                    const maydayDay = startDate || dueDate || todayStr;
+                    setValue("startDate", maydayDay, { shouldValidate: true });
+                    setValue("dueDate", maydayDay, { shouldValidate: true });
+                  }
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -432,14 +440,16 @@ export function CreateTaskDialog({
                   <SelectItem value="HIGH">High</SelectItem>
                   <SelectItem value="URGENT">Urgent</SelectItem>
                   <SelectItem value="MAYDAY" className="text-red-600 font-semibold">
-                    Mayday (Must resolve today)
+                    Mayday (Same-day)
                   </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="task-start">Start Date</Label>
+              <Label htmlFor="task-start">
+                {priority === "MAYDAY" ? "Mayday Date (Start & Due)" : "Start Date"}
+              </Label>
               <DatePicker
                 id="task-start"
                 value={startDate}
@@ -447,7 +457,14 @@ export function CreateTaskDialog({
                 placeholder="Select start date"
                 onChange={(val) => {
                   setValue("startDate", val, { shouldValidate: true });
-                  if (val && dueDate && dueDate < val) {
+                  if (priority === "MAYDAY") {
+                    setValue("dueDate", val || todayStr, {
+                      shouldValidate: true,
+                    });
+                    if (!val) {
+                      setValue("startDate", todayStr, { shouldValidate: true });
+                    }
+                  } else if (val && dueDate && dueDate < val) {
                     setValue("dueDate", "", { shouldValidate: true });
                   }
                 }}
@@ -463,13 +480,19 @@ export function CreateTaskDialog({
               <Label htmlFor="task-due">Due Date</Label>
               <DatePicker
                 id="task-due"
-                value={dueDate}
+                value={priority === "MAYDAY" ? startDate || todayStr : dueDate}
                 minDate={minDueDate}
+                disabled={priority === "MAYDAY"}
                 placeholder="Select due date"
                 onChange={(val) =>
                   setValue("dueDate", val, { shouldValidate: true })
                 }
               />
+              {priority === "MAYDAY" && (
+                <p className="text-[11px] text-[#B55E27] dark:text-[#E29763]">
+                  Same day as Start Date — blocks clock-out on that date.
+                </p>
+              )}
               {errors.dueDate && (
                 <p className="text-[11px] text-red-600">
                   {errors.dueDate.message}

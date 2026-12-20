@@ -1726,7 +1726,16 @@ export function TaskDetailDrawer({
                     <Select
                       value={draftPriority}
                       disabled={!canFullEdit}
-                      onValueChange={(v) => setDraftPriority(v as Priority)}
+                      onValueChange={(v) => {
+                        const next = v as Priority;
+                        setDraftPriority(next);
+                        if (next === "MAYDAY") {
+                          const maydayDay =
+                            draftStartDate || draftDueDate || todayStr;
+                          setDraftStartDate(maydayDay);
+                          setDraftDueDate(maydayDay);
+                        }
+                      }}
                     >
                       <SelectTrigger className="h-8 w-[150px] text-xs">
                         <SelectValue />
@@ -1831,6 +1840,12 @@ export function TaskDetailDrawer({
                           toast.error("Start date cannot be in the past");
                           return;
                         }
+                        if (draftPriority === "MAYDAY") {
+                          const synced = val || todayStr;
+                          setDraftStartDate(synced);
+                          setDraftDueDate(synced);
+                          return;
+                        }
                         setDraftStartDate(val);
                         if (val && draftDueDate && draftDueDate < val) {
                           setDraftDueDate("");
@@ -1858,8 +1873,12 @@ export function TaskDetailDrawer({
                           ? draftStartDate
                           : todayStr
                       }
-                      disabled={!canFullEdit}
-                      value={draftDueDate}
+                      disabled={!canFullEdit || draftPriority === "MAYDAY"}
+                      value={
+                        draftPriority === "MAYDAY"
+                          ? draftStartDate || draftDueDate || todayStr
+                          : draftDueDate
+                      }
                       placeholder="Set due"
                       align="end"
                       onChange={setDraftDueDate}

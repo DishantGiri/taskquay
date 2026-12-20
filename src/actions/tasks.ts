@@ -235,6 +235,33 @@ export async function createTaskAction(values: unknown) {
       }
     }
 
+    // For MAYDAY tasks, startDate and dueDate must be the same day (single-day urgent task),
+    // defaulting to today if neither is provided.
+    const todayUtcDate = new Date(
+      `${new Intl.DateTimeFormat("en-CA", {
+        timeZone: process.env.APP_TIMEZONE || "Asia/Kathmandu",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date())}T00:00:00.000Z`
+    );
+    const resolvedStartDate =
+      data.priority === "MAYDAY"
+        ? data.startDate
+          ? new Date(data.startDate)
+          : data.dueDate
+          ? new Date(data.dueDate)
+          : todayUtcDate
+        : data.startDate
+        ? new Date(data.startDate)
+        : null;
+    const resolvedDueDate =
+      data.priority === "MAYDAY"
+        ? resolvedStartDate
+        : data.dueDate
+        ? new Date(data.dueDate)
+        : null;
+
     const task = await prisma.task.create({
       data: {
         taskKey,
@@ -246,12 +273,8 @@ export async function createTaskAction(values: unknown) {
         priority: data.priority,
         position: (maxPos._max.position ?? -1) + 1,
         progress: initialProgress,
-        startDate: data.startDate ? new Date(data.startDate) : null,
-        dueDate: data.dueDate
-          ? new Date(data.dueDate)
-          : data.priority === "MAYDAY"
-          ? new Date()
-          : null,
+        startDate: resolvedStartDate,
+        dueDate: resolvedDueDate,
         completedAt: data.status === "DONE" ? new Date() : null,
         completedById: data.status === "DONE" ? user.id : null,
         assigneeId: resolvedAssigneeId,
@@ -654,13 +677,6 @@ export async function updateTaskAction(values: unknown) {
           };
         }
         updateData.priority = data.priority;
-        if (
-          data.priority === "MAYDAY" &&
-          data.dueDate === undefined &&
-          !existing.dueDate
-        ) {
-          updateData.dueDate = new Date();
-        }
       }
       if (data.assigneeId !== undefined)
         updateData.assigneeId = data.assigneeId || null;
@@ -668,6 +684,27 @@ export async function updateTaskAction(values: unknown) {
         updateData.startDate = data.startDate ? new Date(data.startDate) : null;
       if (data.dueDate !== undefined)
         updateData.dueDate = data.dueDate ? new Date(data.dueDate) : null;
+
+      // Enforce same-day startDate & dueDate for MAYDAY tasks
+      const effectivePriority = data.priority ?? existing.priority;
+      if (effectivePriority === "MAYDAY") {
+        const todayUtcDate = new Date(
+          `${new Intl.DateTimeFormat("en-CA", {
+            timeZone: process.env.APP_TIMEZONE || "Asia/Kathmandu",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }).format(new Date())}T00:00:00.000Z`
+        );
+        const targetMaydayDate =
+          data.startDate
+            ? new Date(data.startDate)
+            : data.dueDate
+            ? new Date(data.dueDate)
+            : existing.startDate || existing.dueDate || todayUtcDate;
+        updateData.startDate = targetMaydayDate;
+        updateData.dueDate = targetMaydayDate;
+      }
       if (data.position !== undefined) updateData.position = data.position;
     }
 

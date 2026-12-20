@@ -21,6 +21,28 @@ export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
 
+const APP_TIMEZONE = (
+  process.env.APP_TIMEZONE || "Asia/Kathmandu"
+).trim();
+
+function getTodayYmd(): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: APP_TIMEZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function toYmd(date: Date | null | undefined): string | null {
+  if (!date) return null;
+  return date.toISOString().slice(0, 10);
+}
+
 async function handleClockoutCheck(rawEmail: string) {
   const email = rawEmail.trim().toLowerCase();
   if (!email || !email.includes("@")) {
@@ -44,7 +66,7 @@ async function handleClockoutCheck(rawEmail: string) {
   }
 
   // Find any open (not DONE) MAYDAY tasks assigned to or collaborated on by this employee
-  const pendingMaydayTasks = await prisma.task.findMany({
+  const openMaydayTasks = await prisma.task.findMany({
     where: {
       priority: "MAYDAY",
       status: { not: "DONE" },
@@ -59,10 +81,20 @@ async function handleClockoutCheck(rawEmail: string) {
       taskKey: true,
       title: true,
       status: true,
+      startDate: true,
       dueDate: true,
       parentId: true,
       project: { select: { name: true, code: true } },
     },
+  });
+
+  // Only block clock-out on the task's scheduled start/completion date (or if already overdue).
+  // Future-scheduled MAYDAY tasks must NOT block clock-out on earlier days.
+  const todayYmd = getTodayYmd();
+  const pendingMaydayTasks = openMaydayTasks.filter((t) => {
+    const targetYmd = toYmd(t.dueDate) || toYmd(t.startDate);
+    if (!targetYmd) return true; // legacy undated MAYDAY defaults to today
+    return targetYmd <= todayYmd;
   });
 
   const pendingMaydayCount = pendingMaydayTasks.length;
@@ -84,6 +116,7 @@ async function handleClockoutCheck(rawEmail: string) {
       taskKey: t.taskKey,
       title: t.title,
       status: t.status,
+      startDate: t.startDate?.toISOString() ?? null,
       dueDate: t.dueDate?.toISOString() ?? null,
       projectCode: t.project.code,
       projectName: t.project.name,

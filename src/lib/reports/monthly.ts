@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { completeJson } from "@/lib/ai/complete-json";
-import type { MonthlyReport, MonthlyReportRow } from "./monthly-types";
+import type { MonthlyReport, MonthlyReportRow, MonthOverview } from "./monthly-types";
 
 const MAX_TASKS_FOR_AI = 60;
 
@@ -54,6 +54,37 @@ async function collect(userId: string, from: Date, to: Date, projectIds: string[
     }),
   ]);
   return { done, active };
+}
+
+export async function monthOverview(
+  userId: string,
+  from: Date,
+  to: Date,
+  projectIds: string[] | null
+): Promise<MonthOverview> {
+  const work = await collect(userId, from, to, projectIds);
+  const last = work.done.length
+    ? null
+    : await prisma.task.findFirst({
+        where: {
+          OR: [{ assigneeId: userId }, { collaborators: { some: { userId } } }],
+          ...(projectIds ? { projectId: { in: projectIds } } : {}),
+          status: "DONE",
+          completedAt: { lt: from },
+        },
+        select: { completedAt: true },
+        orderBy: { completedAt: "desc" },
+      });
+  return {
+    done: work.done.map((t) => ({
+      id: t.parentId || t.id,
+      title: t.title,
+      project: t.project.name,
+      completedAt: t.completedAt!.toISOString(),
+    })),
+    inProgress: work.active.length,
+    lastFinishedAt: last?.completedAt?.toISOString() ?? null,
+  };
 }
 
 const day = (d: Date) => d.toISOString().slice(0, 10);

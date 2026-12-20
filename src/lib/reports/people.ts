@@ -6,7 +6,7 @@ import { getAccessibleProjectIds, type SessionUser } from "@/lib/permissions";
  * only their own; managers also see people on their projects; admins everyone.
  */
 export async function reportPeople(user: SessionUser) {
-  const me = { id: user.id, name: user.name };
+  const me = { id: user.id, name: user.name, avatarUrl: user.avatarUrl ?? null };
   if (user.role === "EMPLOYEE") return [me];
   const projectIds = await getAccessibleProjectIds(user);
   const people = await prisma.user.findMany({
@@ -22,7 +22,7 @@ export async function reportPeople(user: SessionUser) {
           }
         : {}),
     },
-    select: { id: true, name: true },
+    select: { id: true, name: true, avatarUrl: true },
     orderBy: { name: "asc" },
   });
   return [me, ...people];

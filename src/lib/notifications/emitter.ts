@@ -221,30 +221,49 @@ export function subscribeUserChat(
   };
 }
 
-/* Presence: counts open chat streams per user (per server process). */
+/* Presence: counts open chat streams per user (per server process). Streams
+ * from the mobile app are also counted on their own: a website tab open on a
+ * laptop says nothing about a phone whose app is closed. */
 const globalForPresence = globalThis as unknown as {
   __lakshyaChatPresence?: Map<string, number>;
+  __lakshyaChatAppPresence?: Map<string, number>;
 };
 
 function presenceMap(): Map<string, number> {
-  if (!globalForPresence.__lakshyaChatPresence) {
-    globalForPresence.__lakshyaChatPresence = new Map();
-  }
-  return globalForPresence.__lakshyaChatPresence;
+  return (globalForPresence.__lakshyaChatPresence ??= new Map());
 }
 
-export function markChatOnline(userId: string): void {
-  const map = presenceMap();
-  map.set(userId, (map.get(userId) ?? 0) + 1);
+function appPresenceMap(): Map<string, number> {
+  return (globalForPresence.__lakshyaChatAppPresence ??= new Map());
 }
 
-export function markChatOffline(userId: string): void {
-  const map = presenceMap();
-  const next = (map.get(userId) ?? 1) - 1;
-  if (next <= 0) map.delete(userId);
-  else map.set(userId, next);
+/**
+ * Counts one open stream. Returns the matching "gone" call, which is safe to
+ * run more than once.
+ */
+export function markChatOnline(userId: string, fromApp = false): () => void {
+  const maps = fromApp ? [presenceMap(), appPresenceMap()] : [presenceMap()];
+  for (const map of maps) map.set(userId, (map.get(userId) ?? 0) + 1);
+  let gone = false;
+  return () => {
+    if (gone) return;
+    gone = true;
+    for (const map of maps) {
+      const next = (map.get(userId) ?? 1) - 1;
+      if (next <= 0) map.delete(userId);
+      else map.set(userId, next);
+    }
+  };
 }
 
 export function getChatOnlineUserIds(): string[] {
   return Array.from(presenceMap().keys());
+}
+
+/**
+ * Where a push is still needed: the browser when nothing is connected, the
+ * phone whenever the mobile app itself isn't open.
+ */
+export function pushNeeds(userId: string): { web: boolean; app: boolean } {
+  return { web: !presenceMap().has(userId), app: !appPresenceMap().has(userId) };
 }

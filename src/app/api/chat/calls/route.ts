@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/permissions";
-import { emitChatEvent, getChatOnlineUserIds } from "@/lib/notifications/emitter";
+import { emitChatEvent, pushNeeds } from "@/lib/notifications/emitter";
+import { stopRingingPhones } from "@/lib/notifications/expo-push";
 import { sendWebPushToUser } from "@/lib/notifications/web-push";
 import { encryptChatContent } from "@/lib/chat/crypto";
 import {
@@ -176,6 +177,7 @@ export async function POST(request: NextRequest) {
     }
 
     const memberIds = conv.members.map((m) => m.userId);
+    void stopRingingPhones(res.endedCall ? memberIds : [user.id], input.roomId);
     if (res.activeUserIds.length > 0) {
       emitChatEvent(res.activeUserIds, {
         kind: "call-declined",
@@ -304,6 +306,9 @@ export async function POST(request: NextRequest) {
       room,
     } satisfies ChatStreamEvent);
 
+    // Answered on one device: stop this person's phones ringing.
+    if (!isNewRoom) void stopRingingPhones([user.id], room.roomId);
+
     // Persist a call status message in chat when a new call begins
     if (isNewRoom) {
       try {
@@ -352,11 +357,13 @@ export async function POST(request: NextRequest) {
           audioOnly: roomMode === "audio",
         } satisfies ChatStreamEvent);
 
-        // Members without a live connection (app closed / backgrounded)
-        // get a push so the call reaches them like a phone call.
-        const online = new Set(getChatOnlineUserIds());
+        // Devices where Taskquay isn't open get a push, so the call reaches
+        // them like a phone call. A website tab doesn't stop the phone ringing.
         const isGroup = conv.type === "GROUP";
-        const pushTo = conv.members.filter((m) => m.userId !== user.id && !m.isMuted && !online.has(m.userId));
+        const pushTo = conv.members
+          .filter((m) => m.userId !== user.id && !m.isMuted)
+          .map((m) => ({ userId: m.userId, to: pushNeeds(m.userId) }))
+          .filter((m) => m.to.web || m.to.app);
         void Promise.all(
           pushTo.map((m) =>
             sendWebPushToUser({
@@ -368,6 +375,7 @@ export async function POST(request: NextRequest) {
                 : `Incoming ${roomMode === "audio" ? "voice" : "video"} call`,
               link: `/chat?c=${conv.id}`,
               category: "call",
+              to: m.to,
               data: {
                 roomId: room.roomId,
                 conversationId: conv.id,
@@ -486,6 +494,11 @@ export async function POST(request: NextRequest) {
       room: left.room,
     } satisfies ChatStreamEvent
   );
+
+  // The caller hung up while phones may still be ringing.
+  if (!left.room && (left.ended?.durationSec ?? 0) < 60) {
+    void stopRingingPhones(members.map((m) => m.userId), input.roomId);
+  }
 
   // Finalize the persisted call history message (ended + duration, or missed)
   if (left.ended) {

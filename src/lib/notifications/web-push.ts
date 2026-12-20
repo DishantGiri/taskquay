@@ -41,11 +41,13 @@ export async function sendWebPushToUser(params: {
   category?: "chat" | "call" | "buzz" | "notification";
   /** Extra fields for the native app only (e.g. call details). */
   data?: Record<string, string | number | boolean | null>;
+  /** Which devices need it; both when left out. */
+  to?: { web: boolean; app: boolean };
 }): Promise<void> {
   // Native app devices receive the same notification through Expo push.
-  const mobile = sendExpoPushToUser(params);
+  const mobile = params.to?.app === false ? Promise.resolve() : sendExpoPushToUser(params);
 
-  if (!ensureVapidConfigured()) {
+  if (params.to?.web === false || !ensureVapidConfigured()) {
     await mobile;
     return;
   }

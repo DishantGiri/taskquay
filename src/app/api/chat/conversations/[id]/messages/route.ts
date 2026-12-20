@@ -8,7 +8,7 @@ import {
   serializeMessage,
 } from "@/lib/chat/server";
 import { encryptChatContent } from "@/lib/chat/crypto";
-import { getChatOnlineUserIds } from "@/lib/notifications/emitter";
+import { pushNeeds } from "@/lib/notifications/emitter";
 import { sendWebPushToUser } from "@/lib/notifications/web-push";
 
 /** Short, plain-text line for a push notification about a chat message. */
@@ -199,17 +199,13 @@ export async function POST(request: NextRequest, { params }: Ctx) {
   }
 
   // Everyone else gets a browser push, so the message reaches them even with
-  // no Taskquay tab open. Skipped for people with the app open (it alerts them
-  // itself), for muted chats, and for anyone mentioned (they got one above).
-  const online = new Set(getChatOnlineUserIds());
+  // no Taskquay tab open. Skipped on devices where Taskquay is open (it alerts
+  // them itself), for muted chats, and for anyone mentioned (they got one above).
   const mentionedSet = new Set(mentioned);
-  const pushTargets = members.filter(
-    (m) =>
-      m.userId !== user.id &&
-      !m.isMuted &&
-      !online.has(m.userId) &&
-      !mentionedSet.has(m.userId)
-  );
+  const pushTargets = members
+    .filter((m) => m.userId !== user.id && !m.isMuted && !mentionedSet.has(m.userId))
+    .map((m) => ({ userId: m.userId, to: pushNeeds(m.userId) }))
+    .filter((m) => m.to.web || m.to.app);
   if (pushTargets.length) {
     const isGroup = conv?.type === "GROUP";
     const title = isGroup ? `${user.name} in ${conv?.name ?? "a group"}` : user.name;
@@ -228,6 +224,7 @@ export async function POST(request: NextRequest, { params }: Ctx) {
           body,
           link: `/chat?c=${id}`,
           category: "chat",
+          to: m.to,
         }).catch(() => null)
       )
     );

@@ -207,6 +207,13 @@ export function WelcomeHero({
           My Tasks
           <ArrowRight className="h-3.5 w-3.5 text-[#737987]" />
         </Link>
+        <Link
+          href="/monthly-report"
+          data-kubai-trigger
+          className="dm-pill inline-flex h-9 items-center gap-1.5 rounded-full border border-[#EAECF0] bg-white px-4 text-xs font-medium text-[#20232B] hover:bg-[#F7F8FA] transition-all"
+        >
+          Monthly Report
+        </Link>
         {!isEmployee && (
           <Link
             href="/reports"

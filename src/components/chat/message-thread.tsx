@@ -67,6 +67,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import type {
   CallRoomSummaryDTO,
   ChatAttachmentDTO,
@@ -1138,6 +1147,62 @@ const MAX_FILES_PER_MESSAGE = 10;
 
 const MENTION_TRIGGER_RE = /(^|\s)@([^\s@]{0,30})$/;
 
+type UploadPolicy = { expires: boolean; overBytes: number; days: number };
+let policyRequest: Promise<UploadPolicy | null> | null = null;
+/** Whether large files are temporary. Asked once per visit; null if unknown. */
+function uploadPolicy(): Promise<UploadPolicy | null> {
+  policyRequest ??= fetch("/api/chat/upload-policy")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => (j?.data as UploadPolicy) ?? null)
+    .catch(() => null)
+    .then((policy) => {
+      if (!policy) policyRequest = null;
+      return policy;
+    });
+  return policyRequest;
+}
+
+function LargeFileDialog({
+  files,
+  days,
+  onAnswer,
+}: {
+  files: File[] | null;
+  days: number;
+  onAnswer: (upload: boolean) => void;
+}) {
+  const one = files?.length === 1;
+  return (
+    <Dialog open={Boolean(files)} onOpenChange={(open) => !open && onAnswer(false)}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{one ? "This file is temporary" : "These files are temporary"}</DialogTitle>
+          <DialogDescription>
+            Files over 10 MB are deleted automatically after {days} days. Keep your own copy, or add{" "}
+            {one ? "it" : "them"} to a task if the team needs {one ? "it" : "them"} for longer.
+          </DialogDescription>
+        </DialogHeader>
+        <ul className="max-h-40 space-y-1 overflow-y-auto text-[13px]">
+          {files?.map((f, i) => (
+            <li key={i} className="flex justify-between gap-3">
+              <span className="truncate">{f.name}</span>
+              <span className="shrink-0 text-muted-foreground">{formatBytes(f.size)}</span>
+            </li>
+          ))}
+        </ul>
+        <DialogFooter className="gap-2 sm:gap-0">
+          <Button type="button" variant="outline" onClick={() => onAnswer(false)}>
+            Don’t upload
+          </Button>
+          <Button type="button" onClick={() => onAnswer(true)}>
+            Upload anyway
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Composer(
   {
     compact,
@@ -1212,9 +1277,26 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
     }
     if (files.length > room) toast.error(`Only ${MAX_FILES_PER_MESSAGE} files per message`);
     if (!accepted.length) return;
-    setUploads((list) => [...list, ...accepted]);
-    accepted.forEach((u) => void uploadOne(u));
+    void uploadPolicy().then((policy) => {
+      const large = policy?.expires ? accepted.filter((u) => u.file.size > policy.overBytes) : [];
+      startUploads(accepted.filter((u) => !large.includes(u)));
+      if (large.length && policy) setLargeFiles({ items: large, days: policy.days });
+    });
+  };
+  const startUploads = (queued: PendingUpload[]) => {
+    const items = queued.slice(0, Math.max(0, MAX_FILES_PER_MESSAGE - uploadsRef.current.length));
+    if (!items.length) return;
+    setUploads((list) => [...list, ...items]);
+    items.forEach((u) => void uploadOne(u));
     innerRef.current?.focus();
+  };
+  /** Files over the limit wait here until the person agrees they are temporary. */
+  const [largeFiles, setLargeFiles] = useState<{ items: PendingUpload[]; days: number } | null>(null);
+  const answerLargeFiles = (upload: boolean) => {
+    const items = largeFiles?.items ?? [];
+    setLargeFiles(null);
+    if (upload) startUploads(items);
+    else items.forEach((u) => u.previewUrl && URL.revokeObjectURL(u.previewUrl));
   };
   addFilesRef.current = addFiles;
 
@@ -1352,6 +1434,11 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
 
   return (
     <div className={cn("shrink-0 pb-3 pt-1", compact ? "px-3" : "px-5 lg:px-8")}>
+      <LargeFileDialog
+        files={largeFiles?.items.map((u) => u.file) ?? null}
+        days={largeFiles?.days ?? 0}
+        onAnswer={answerLargeFiles}
+      />
       <div className={cn("mx-auto", !compact && "max-w-[880px]")}>
         {replyTo && (
           <div className="mb-1.5 flex items-start gap-2 rounded-2xl border border-[#EAECF0] bg-[#F7F8FA] px-3 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]">
@@ -1624,10 +1711,12 @@ function AttachmentBlock({
   pending?: boolean;
   onOpenFile: (files: ChatAttachmentDTO[], index: number) => void;
 }) {
-  const images = attachments.filter(
+  const expired = attachments.filter((a) => a.expired);
+  const live = attachments.filter((a) => !a.expired);
+  const images = live.filter(
     (a) => a.mimeType.startsWith("image/")
   );
-  const files = attachments.filter((a) => !images.includes(a));
+  const files = live.filter((a) => !images.includes(a));
   // Viewer order: images first, then files (matches what's on screen).
   const ordered = [...images, ...files];
   const single = images.length === 1;
@@ -1697,6 +1786,19 @@ function AttachmentBlock({
             })}
           </div>
         ))}
+      {expired.map((f) => (
+        <div
+          key={f.id}
+          className="flex w-[300px] max-w-full flex-col rounded-2xl border border-dashed border-[#D5D9E0] px-3.5 py-2.5 dark:border-white/[0.14]"
+        >
+          <span className="truncate text-[13px] font-medium text-[#6B7280] line-through dark:text-[#9CA3AF]">
+            {f.fileName}
+          </span>
+          <span className="text-[11.5px] text-[#8B919E]">
+            File expired · {formatBytes(f.fileSize)}
+          </span>
+        </div>
+      ))}
       {files.map((f) => {
         const kind = getFileKind(f.fileName, f.mimeType);
         return (
@@ -1718,6 +1820,8 @@ function AttachmentBlock({
                 </span>
                 <span className="block text-[11.5px] text-[#8B919E]">
                   {kind.label} · {formatBytes(f.fileSize)}
+                  {f.expiresAt &&
+                    ` · Deletes ${new Date(f.expiresAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`}
                   {kind.preview && (
                     <span className="text-[#B55E27] opacity-0 transition-opacity group-hover/file:opacity-100 dark:text-[#E29763]">
                       {" "}

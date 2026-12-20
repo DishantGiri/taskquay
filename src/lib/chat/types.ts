@@ -22,6 +22,9 @@ export interface ChatAttachmentDTO {
   mimeType: string;
   fileSize: number;
   url: string;
+  /** Large files are deleted after a while; the message stays. */
+  expired?: boolean;
+  expiresAt?: string | null;
 }
 
 export interface ChatReactionDTO {

@@ -23,6 +23,7 @@ import {
   EyeOff,
   LayoutGrid,
   List,
+  User,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Role } from "@prisma/client";
@@ -84,9 +85,9 @@ export function ProjectsListClient({
 }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
-  const [archiveTab, setArchiveTab] = useState<"active" | "archived" | "hidden">(
-    "active"
-  );
+  const [archiveTab, setArchiveTab] = useState<
+    "active" | "mine" | "archived" | "hidden"
+  >("active");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -127,10 +128,25 @@ export function ProjectsListClient({
   const canCreate =
     currentUserRole === "ADMIN" || currentUserRole === "MANAGER";
 
+  const isMyProject = useMemo(
+    () => (p: ProjectListItem) =>
+      p.createdById === currentUserId ||
+      p.managerId === currentUserId ||
+      p.members.some((m) => m.user.id === currentUserId),
+    [currentUserId]
+  );
+
   const activeProjectsCount = useMemo(
     () =>
       projects.filter((p) => p.status !== "ARCHIVED" && !isHidden(p.id)).length,
     [projects, isHidden]
+  );
+  const myProjectsCount = useMemo(
+    () =>
+      projects.filter(
+        (p) => p.status !== "ARCHIVED" && !isHidden(p.id) && isMyProject(p)
+      ).length,
+    [projects, isHidden, isMyProject]
   );
   const archivedProjectsCount = useMemo(
     () =>
@@ -154,6 +170,7 @@ export function ProjectsListClient({
           if (p.status !== "ARCHIVED") return false;
         } else {
           if (p.status === "ARCHIVED") return false;
+          if (archiveTab === "mine" && !isMyProject(p)) return false;
           if (statusFilter !== "ALL" && p.status !== statusFilter) return false;
         }
       }
@@ -185,6 +202,7 @@ export function ProjectsListClient({
     statusFilter,
     priorityFilter,
     isHidden,
+    isMyProject,
     pinnedIds,
   ]);
 
@@ -272,6 +290,21 @@ export function ProjectsListClient({
           <button
             type="button"
             onClick={() => {
+              setArchiveTab("mine");
+              setPage(1);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              archiveTab === "mine"
+                ? "bg-white text-[#9E4F1E] shadow-xs dark:bg-[#2A1E17] dark:text-[#E29763]"
+                : "text-[#737987] hover:text-[#20232B] dark:text-[#9CA3AF] dark:hover:text-[#F4F6FA]"
+            }`}
+          >
+            <User className="h-3 w-3" />
+            My Projects ({myProjectsCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setArchiveTab("archived");
               setPage(1);
             }}
@@ -314,7 +347,7 @@ export function ProjectsListClient({
           />
         </div>
 
-        {archiveTab === "active" && (
+        {(archiveTab === "active" || archiveTab === "mine") && (
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="h-9 w-[148px] text-xs">
               <SelectValue placeholder="All Statuses" />

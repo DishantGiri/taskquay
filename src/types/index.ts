@@ -235,6 +235,7 @@ export interface ProjectListItem {
   startDate: string | null;
   endDate: string | null;
   managerId: string;
+  createdById?: string | null;
   manager: UserSummary;
   members: {
     id: string;

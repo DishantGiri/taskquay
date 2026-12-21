@@ -251,7 +251,7 @@ export async function getTasksList(
 export const getProjectsList = cache(
   async (user: SessionUser): Promise<ProjectListItem[]> => {
     return withCache(
-      `meridian:projects:v4:${user.id}:${user.role}`,
+      `meridian:projects:v5:${user.id}:${user.role}`,
       60,
       async () => {
         const accessibleProjectIds = await getAccessibleProjectIds(user);
@@ -267,6 +267,12 @@ export const getProjectsList = cache(
             members: {
               orderBy: { joinedAt: "asc" },
               include: { user: { select: userSelect } },
+            },
+            activityLogs: {
+              where: { action: "PROJECT_CREATED" },
+              orderBy: { createdAt: "asc" },
+              take: 1,
+              select: { actorId: true },
             },
             tasks: {
               where: { parentId: null },
@@ -300,6 +306,7 @@ export const getProjectsList = cache(
             startDate: p.startDate?.toISOString() ?? null,
             endDate: p.endDate?.toISOString() ?? null,
             managerId: p.managerId,
+            createdById: p.activityLogs[0]?.actorId ?? null,
             manager: p.manager,
             members: p.members.map((m) => ({
               id: m.id,

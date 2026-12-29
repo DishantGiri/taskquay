@@ -1203,6 +1203,152 @@ function LargeFileDialog({
   );
 }
 
+const MAX_CHAT_MESSAGE_LENGTH = 4000;
+
+function defaultPastedTxtFileName(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `pasted-text-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
+    now.getDate()
+  )}_${pad(now.getHours())}-${pad(now.getMinutes())}.txt`;
+}
+
+function normalizeTxtFileName(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .replace(/[\\/:*?"<>|]/g, "-")
+    .replace(/\s+/g, "-");
+  const base = cleaned || defaultPastedTxtFileName();
+  return base.toLowerCase().endsWith(".txt") ? base : `${base}.txt`;
+}
+
+function LongTextToFileDialog({
+  text,
+  sending,
+  onCancel,
+  onAttach,
+  onSendNow,
+}: {
+  text: string | null;
+  sending: boolean;
+  onCancel: () => void;
+  onAttach: (fileName: string) => void;
+  onSendNow: (fileName: string, caption: string) => Promise<void>;
+}) {
+  const [fileName, setFileName] = useState(defaultPastedTxtFileName);
+  const [caption, setCaption] = useState("");
+
+  useEffect(() => {
+    if (text !== null) {
+      setFileName(defaultPastedTxtFileName());
+      setCaption("");
+    }
+  }, [text]);
+
+  const charCount = text?.length ?? 0;
+  const byteSize = text ? new Blob([text]).size : 0;
+
+  return (
+    <Dialog
+      open={text !== null}
+      onOpenChange={(open) => {
+        if (!open && !sending) onCancel();
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Message is too long — send as .txt file?</DialogTitle>
+          <DialogDescription>
+            This text has{" "}
+            <span className="font-medium text-foreground">
+              {charCount.toLocaleString()} characters
+            </span>{" "}
+            ({formatBytes(byteSize)}), which exceeds the{" "}
+            {MAX_CHAT_MESSAGE_LENGTH.toLocaleString()}-character chat message
+            limit. Save it as a <code className="font-mono">.txt</code> file so
+            everyone can preview and download it cleanly.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <label
+              htmlFor="long-txt-filename"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              File name
+            </label>
+            <input
+              id="long-txt-filename"
+              type="text"
+              value={fileName}
+              disabled={sending}
+              onChange={(e) => setFileName(e.target.value)}
+              placeholder="pasted-text.txt"
+              className="h-9 w-full rounded-xl border border-[#E2E6EE] bg-white px-3 font-mono text-xs text-[#20232B] focus:border-[#B55E27] focus:outline-none dark:border-white/[0.1] dark:bg-[#111318] dark:text-[#F4F6FA] dark:focus:border-[#E29763]"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label
+              htmlFor="long-txt-caption"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Message caption (optional)
+            </label>
+            <input
+              id="long-txt-caption"
+              type="text"
+              value={caption}
+              maxLength={MAX_CHAT_MESSAGE_LENGTH}
+              disabled={sending}
+              onChange={(e) => setCaption(e.target.value)}
+              placeholder="e.g. Here are the cookies JSON"
+              className="h-9 w-full rounded-xl border border-[#E2E6EE] bg-white px-3 text-xs text-[#20232B] focus:border-[#B55E27] focus:outline-none dark:border-white/[0.1] dark:bg-[#111318] dark:text-[#F4F6FA] dark:focus:border-[#E29763]"
+            />
+          </div>
+
+          {text && (
+            <pre className="max-h-24 overflow-hidden rounded-xl border border-[#EAECF0] bg-[#F7F8FA] p-2.5 font-mono text-[11px] leading-relaxed text-[#525866] dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-[#9CA3AF]">
+              {text.slice(0, 260)}
+              {text.length > 260 ? "…" : ""}
+            </pre>
+          )}
+        </div>
+
+        <DialogFooter className="gap-2 sm:gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={sending}
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={sending}
+            onClick={() => onAttach(normalizeTxtFileName(fileName))}
+          >
+            Attach as .txt
+          </Button>
+          <Button
+            type="button"
+            disabled={sending}
+            onClick={() =>
+              void onSendNow(normalizeTxtFileName(fileName), caption.trim())
+            }
+          >
+            {sending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            Send as .txt file
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Composer(
   {
     compact,
@@ -1292,6 +1438,71 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
   };
   /** Files over the limit wait here until the person agrees they are temporary. */
   const [largeFiles, setLargeFiles] = useState<{ items: PendingUpload[]; days: number } | null>(null);
+  const [longTextPrompt, setLongTextPrompt] = useState<{
+    text: string;
+    clearComposer: boolean;
+  } | null>(null);
+  const [sendingLongTxt, setSendingLongTxt] = useState(false);
+
+  const attachLongTextAsFile = (fileName: string) => {
+    if (!longTextPrompt) return;
+    const file = new File([longTextPrompt.text], fileName, {
+      type: "text/plain;charset=utf-8",
+    });
+    const shouldClear = longTextPrompt.clearComposer;
+    setLongTextPrompt(null);
+    if (shouldClear) {
+      setValue("");
+      setMention(null);
+      requestAnimationFrame(resize);
+    }
+    addFiles([file]);
+  };
+
+  const sendLongTextAsFile = async (fileName: string, caption: string) => {
+    if (!longTextPrompt || sendingLongTxt) return;
+    setSendingLongTxt(true);
+    try {
+      const file = new File([longTextPrompt.text], fileName, {
+        type: "text/plain;charset=utf-8",
+      });
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch(
+        `/api/chat/conversations/${conversationId}/attachments`,
+        {
+          method: "POST",
+          body: form,
+        }
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.data) {
+        toast.error(json?.error || "Failed to upload .txt file");
+        return;
+      }
+      const existingAttachments = readyAttachments.map((u) => u.dto!);
+      const allAttachments: ChatAttachmentDTO[] = [
+        ...existingAttachments,
+        json.data as ChatAttachmentDTO,
+      ];
+      onSend(caption, { ids: [], all: false }, allAttachments);
+      for (const u of uploadsRef.current) {
+        if (u.previewUrl) URL.revokeObjectURL(u.previewUrl);
+      }
+      setUploads([]);
+      if (longTextPrompt.clearComposer) {
+        setValue("");
+        setMention(null);
+        pickedRef.current.clear();
+        requestAnimationFrame(resize);
+      }
+      setLongTextPrompt(null);
+    } catch {
+      toast.error("Network error while uploading .txt file");
+    } finally {
+      setSendingLongTxt(false);
+    }
+  };
   const answerLargeFiles = (upload: boolean) => {
     const items = largeFiles?.items ?? [];
     setLargeFiles(null);
@@ -1394,6 +1605,10 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
       toast("Hang on — still uploading");
       return;
     }
+    if (text.length > MAX_CHAT_MESSAGE_LENGTH) {
+      setLongTextPrompt({ text, clearComposer: true });
+      return;
+    }
     const attachments = readyAttachments.map((u) => u.dto!);
     if (!text && attachments.length === 0) return;
     // Mentions count only if their @Name is still in the text.
@@ -1439,7 +1654,31 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
         days={largeFiles?.days ?? 0}
         onAnswer={answerLargeFiles}
       />
+      <LongTextToFileDialog
+        text={longTextPrompt?.text ?? null}
+        sending={sendingLongTxt}
+        onCancel={() => setLongTextPrompt(null)}
+        onAttach={attachLongTextAsFile}
+        onSendNow={sendLongTextAsFile}
+      />
       <div className={cn("mx-auto", !compact && "max-w-[880px]")}>
+        {value.trim().length > MAX_CHAT_MESSAGE_LENGTH && (
+          <div className="mb-1.5 flex items-center justify-between gap-2 rounded-2xl border border-amber-300/70 bg-amber-50 px-3 py-1.5 text-[12px] text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-200">
+            <span className="truncate">
+              Message is {value.trim().length.toLocaleString()} chars (limit{" "}
+              {MAX_CHAT_MESSAGE_LENGTH.toLocaleString()}).
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setLongTextPrompt({ text: value.trim(), clearComposer: true })
+              }
+              className="shrink-0 rounded-full bg-[#B55E27] px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-[#9E4F1E] dark:bg-[#E29763] dark:text-[#1A120C]"
+            >
+              Convert to .txt
+            </button>
+          </div>
+        )}
         {replyTo && (
           <div className="mb-1.5 flex items-start gap-2 rounded-2xl border border-[#EAECF0] bg-[#F7F8FA] px-3 py-2 dark:border-white/[0.06] dark:bg-white/[0.03]">
             <CornerUpLeft className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B55E27] dark:text-[#E29763]" />
@@ -1618,6 +1857,15 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
               if (files.length) {
                 e.preventDefault();
                 addFiles(files);
+                return;
+              }
+              const pastedText = e.clipboardData.getData("text/plain");
+              if (pastedText && pastedText.trim().length > MAX_CHAT_MESSAGE_LENGTH) {
+                e.preventDefault();
+                setLongTextPrompt({
+                  text: pastedText,
+                  clearComposer: false,
+                });
               }
             }}
             onKeyDown={(e) => {

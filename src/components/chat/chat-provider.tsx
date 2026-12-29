@@ -963,6 +963,10 @@ export function ChatProvider({
     ) => {
       const text = content.trim();
       if (!text && attachments.length === 0) return;
+      if (text.length > 4000) {
+        toast.error("Message exceeds the 4,000-character limit. Send it as a .txt file instead.");
+        return;
+      }
       const clientId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const optimistic: ChatMessageDTO = {
         id: clientId,

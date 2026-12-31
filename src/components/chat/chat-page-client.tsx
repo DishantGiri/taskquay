@@ -128,8 +128,8 @@ export function ChatPageClient() {
       : 0;
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-1 overflow-hidden">
-      <div className="flex min-w-0 flex-1 overflow-hidden border-[#EAECF0] bg-white dark:border-white/[0.06] dark:bg-[#0F1014]">
+    <div className="flex min-h-0 w-full flex-1 overflow-hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden border-[#EAECF0] bg-white dark:border-white/[0.06] dark:bg-[#0F1014]">
         {/* Sidebar ------------------------------------------------------ */}
         <aside
           className={cn(
@@ -178,7 +178,7 @@ export function ChatPageClient() {
         {/* Thread ------------------------------------------------------- */}
         <section
           className={cn(
-            "min-w-0 flex-1 flex-col bg-[#F7F8FA] dark:bg-[#0B0C0F]",
+            "min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#F7F8FA] dark:bg-[#0B0C0F]",
             selected ? "flex" : "hidden md:flex"
           )}
         >
@@ -347,7 +347,7 @@ export function ChatPageClient() {
                   </Tooltip>
                 </div>
               </header>
-              <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
+              <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                 <MessageThread conversation={selected} onExit={() => select(null)} />
               </div>
             </>

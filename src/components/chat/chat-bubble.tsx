@@ -299,7 +299,7 @@ export function ChatBubble() {
             </div>
 
             {/* Body */}
-            <div className="relative min-h-0 flex-1 bg-[#F7F8FA] dark:bg-[#0D0E11]">
+            <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[#F7F8FA] dark:bg-[#0D0E11]">
               {active ? (
                 showDetails ? (
                   <div className="absolute inset-0 bg-white dark:bg-[#111216]">

@@ -1166,7 +1166,7 @@ export function AppShell({
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#F7F8FA]">
+    <div className="flex h-dvh overflow-hidden bg-[#F7F8FA]">
       <Suspense fallback={null}>
         <SearchQueryParamSync onUrlSearchChange={handleUrlSearchChange} />
       </Suspense>
@@ -1195,10 +1195,10 @@ export function AppShell({
       {/* Main Content Area (independently scrollable so sidebar stays locked) */}
       <div
         className={cn(
-          "flex flex-1 flex-col min-w-0",
+          "flex flex-1 flex-col min-w-0 min-h-0 h-full",
           isChatRoute
-            ? "h-dvh overflow-hidden"
-            : "h-screen overflow-y-auto overflow-x-hidden"
+            ? "overflow-hidden"
+            : "overflow-y-auto overflow-x-hidden"
         )}
       >
         {/* Mobile-only top bar (desktop controls live in the sidebar) */}

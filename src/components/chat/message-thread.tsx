@@ -1486,7 +1486,7 @@ const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function Compose
   };
 
   return (
-    <div className={cn("shrink-0 pb-3 pt-1", compact ? "px-3" : "px-5 lg:px-8")}>
+    <div className={cn("shrink-0 pb-4 pt-1.5", compact ? "px-3" : "px-5 lg:px-8")}>
       <LargeFileDialog
         files={largeFiles?.items.map((u) => u.file) ?? null}
         days={largeFiles?.days ?? 0}

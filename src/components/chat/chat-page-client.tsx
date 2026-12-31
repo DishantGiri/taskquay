@@ -128,7 +128,7 @@ export function ChatPageClient() {
       : 0;
 
   return (
-    <div className="flex h-[calc(100dvh-56px)] min-h-[480px] overflow-hidden lg:h-dvh">
+    <div className="flex h-full min-h-0 w-full flex-1 overflow-hidden">
       <div className="flex min-w-0 flex-1 overflow-hidden border-[#EAECF0] bg-white dark:border-white/[0.06] dark:bg-[#0F1014]">
         {/* Sidebar ------------------------------------------------------ */}
         <aside

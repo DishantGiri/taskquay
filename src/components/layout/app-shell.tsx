@@ -1193,7 +1193,14 @@ export function AppShell({
       </Sheet>
 
       {/* Main Content Area (independently scrollable so sidebar stays locked) */}
-      <div className="flex flex-1 flex-col min-w-0 h-screen overflow-y-auto overflow-x-hidden">
+      <div
+        className={cn(
+          "flex flex-1 flex-col min-w-0",
+          isChatRoute
+            ? "h-dvh overflow-hidden"
+            : "h-screen overflow-y-auto overflow-x-hidden"
+        )}
+      >
         {/* Mobile-only top bar (desktop controls live in the sidebar) */}
         <div className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-[#D5DCE6] bg-white/95 px-3 backdrop-blur-md dark:border-white/[0.07] dark:bg-[#0B0C0F]/85 lg:hidden">
           <Button
@@ -1244,7 +1251,9 @@ export function AppShell({
         <main
           className={cn(
             "flex-1 w-full",
-            isChatRoute ? "" : "p-5 lg:p-7",
+            isChatRoute
+              ? "flex min-h-0 flex-col overflow-hidden"
+              : "p-5 lg:p-7",
           )}
         >
           {children}

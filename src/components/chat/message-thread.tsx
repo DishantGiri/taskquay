@@ -794,6 +794,14 @@ function MessageRow({
     ? cn("rounded-[18px]", grouped && "rounded-tr-[6px]", !lastInGroup && "rounded-br-[6px]")
     : cn("rounded-[18px]", grouped && "rounded-tl-[6px]", !lastInGroup && "rounded-bl-[6px]");
 
+  const [expandedLong, setExpandedLong] = useState(false);
+  const lineCount = bodyText ? bodyText.split("\n").length : 0;
+  const isLongMessage = Boolean(bodyText && (bodyText.length > 900 || lineCount > 16));
+  const displayedBodyText =
+    isLongMessage && !expandedLong
+      ? bodyText.split("\n").slice(0, 12).join("\n").slice(0, 750).trimEnd() + "…"
+      : bodyText;
+
   return (
     <div
       id={`msg-${m.id}`}
@@ -910,7 +918,7 @@ function MessageRow({
               ) : (
                 <div
                   className={cn(
-                    "whitespace-pre-wrap break-words px-3.5 py-2 text-[13.5px] leading-[1.45]",
+                    "max-w-full overflow-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] px-3.5 py-2 text-[13.5px] leading-[1.45]",
                     bubbleRadius,
                     (isShare || media.length > 0 || m.attachments.length > 0) && "mt-1.5",
                     mine
@@ -921,12 +929,28 @@ function MessageRow({
                   )}
                 >
                   <RichMessageText
-                    text={bodyText}
+                    text={displayedBodyText}
                     mine={mine}
                     mentionNames={mentionNames}
                     meName={meName}
                     onMention={onMention}
                   />
+                  {isLongMessage && (
+                    <button
+                      type="button"
+                      onClick={() => setExpandedLong((v) => !v)}
+                      className={cn(
+                        "mt-2 block text-[11.5px] font-semibold underline underline-offset-2 opacity-90 hover:opacity-100",
+                        mine
+                          ? "text-white dark:text-[#1A120C]"
+                          : "text-[#B55E27] dark:text-[#E29763]"
+                      )}
+                    >
+                      {expandedLong
+                        ? "Show less"
+                        : `Show full message (${bodyText.length.toLocaleString()} chars)`}
+                    </button>
+                  )}
                   {m.editedAt && (
                     <span
                       className={cn(

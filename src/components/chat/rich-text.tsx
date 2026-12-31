@@ -117,7 +117,7 @@ function renderInlineCode(text: string, ctx: Ctx, keyBase: string): ReactNode[] 
           <code
             key={`${keyBase}-c${i}`}
             className={cn(
-              "rounded-md px-1.5 py-0.5 font-mono text-[12.5px]",
+              "rounded-md px-1.5 py-0.5 font-mono text-[12.5px] [overflow-wrap:anywhere]",
               ctx.mine
                 ? "bg-black/15 dark:bg-[#1A120C]/15"
                 : "bg-[#F1F2F5] text-[#B4232A] dark:bg-white/[0.07] dark:text-[#F0A3A3]"
@@ -162,7 +162,7 @@ export function RichMessageText({
           <pre
             key={`b${i}`}
             className={cn(
-              "my-1 overflow-x-auto whitespace-pre rounded-lg px-3 py-2 font-mono text-[12.5px] leading-relaxed",
+              "my-1 max-w-full overflow-x-auto whitespace-pre rounded-lg px-3 py-2 font-mono text-[12.5px] leading-relaxed",
               mine
                 ? "bg-black/20 dark:bg-[#1A120C]/15"
                 : "bg-[#F5F6F8] text-[#20232B] dark:bg-black/30 dark:text-[#E6E8EE]"

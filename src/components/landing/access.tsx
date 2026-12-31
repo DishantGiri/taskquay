@@ -10,7 +10,7 @@ import {
   LayeredUserCheck,
 } from "@/components/icons/layered";
 import { LandingFooter } from "./landing-footer";
-import { Avatar, LOGIN_HREF, SectionHeading, useCalm } from "./shared";
+import { Avatar, LOGIN_HREF, PlayStoreBadge, SectionHeading, useCalm } from "./shared";
 
 const STEPS = [
   {
@@ -130,10 +130,13 @@ export function Finale() {
           Bring the plan and the people
           <span className="tg-copper"> into one room.</span>
         </h2>
-        <Link href={LOGIN_HREF} className="tg-btn tg-btn-primary !h-14 !px-7 !text-[1.05rem]">
-          Sign in to Taskquay
-          <ArrowRight className="h-5 w-5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={LOGIN_HREF} className="tg-btn tg-btn-primary !h-14 !px-7 !text-[1.05rem]">
+            Sign in to Taskquay
+            <ArrowRight className="h-5 w-5" />
+          </Link>
+          <PlayStoreBadge className="!h-14 !px-5" />
+        </div>
       </div>
 
       <motion.p

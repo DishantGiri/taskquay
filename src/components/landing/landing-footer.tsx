@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { LEGAL_LINKS } from "@/lib/legal";
-import { LOGIN_HREF } from "./shared";
+import { LOGIN_HREF, PLAY_STORE_URL } from "./shared";
 
 /** Footer shared by the homepage and the legal pages. */
 export function LandingFooter() {
@@ -13,6 +13,14 @@ export function LandingFooter() {
           <Link href={LOGIN_HREF} className="tg-link">
             Sign in
           </Link>
+          <a
+            href={PLAY_STORE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tg-link"
+          >
+            Google Play
+          </a>
           {LEGAL_LINKS.map((l) => (
             <Link key={l.href} href={l.href} className="tg-link">
               {l.label}

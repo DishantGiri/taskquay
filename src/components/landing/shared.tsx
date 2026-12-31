@@ -3,6 +3,51 @@
 import { useReducedMotion } from "framer-motion";
 
 export const LOGIN_HREF = "/login";
+export const PLAY_STORE_URL =
+  "https://play.google.com/store/apps/details?id=com.taskquay.app";
+
+export function PlayStoreBadge({ className = "" }: { className?: string }) {
+  return (
+    <a
+      href={PLAY_STORE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Get it on Google Play"
+      className={`inline-flex h-12 items-center gap-2.5 rounded-[10px] border border-[#A6A6A6]/50 bg-black px-4 text-white shadow-sm transition-transform duration-150 hover:-translate-y-[1px] hover:border-white/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--l-copper)] whitespace-nowrap ${className}`.trim()}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="h-[26px] w-[26px] shrink-0"
+        aria-hidden="true"
+      >
+        <path
+          fill="#00D2FF"
+          d="M3.609 1.814L13.792 12 3.61 22.186a1.73 1.73 0 0 1-.61-1.32V3.134c0-.52.23-.99.609-1.32z"
+        />
+        <path
+          fill="#FFCE00"
+          d="M17.207 8.585L13.792 12l3.415 3.415 3.854-2.189c.734-.417.734-1.463 0-1.88l-3.854-2.761z"
+        />
+        <path
+          fill="#F4364C"
+          d="M17.207 15.415L13.792 12 3.61 22.186c.418.366 1.032.456 1.564.154l12.033-6.925z"
+        />
+        <path
+          fill="#00F076"
+          d="M17.207 8.585L5.174 1.66c-.532-.302-1.146-.212-1.565.154L13.792 12l3.415-3.415z"
+        />
+      </svg>
+      <span className="flex flex-col text-left leading-none">
+        <span className="text-[9.5px] font-medium uppercase tracking-[0.06em] text-white/95">
+          GET IT ON
+        </span>
+        <span className="mt-0.5 text-[17px] font-semibold tracking-[-0.02em] text-white">
+          Google Play
+        </span>
+      </span>
+    </a>
+  );
+}
 
 /** Two halves of the Taskquay interlock mark, exported separately so they can move apart. */
 export const MARK_TOP =

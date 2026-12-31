@@ -11,7 +11,7 @@ import {
 } from "framer-motion";
 import { ArrowDown, ArrowRight } from "@/components/icons";
 import { AppWindow } from "./app-window";
-import { LOGIN_HREF, MARK_BOTTOM, MARK_TOP, useCalm } from "./shared";
+import { LOGIN_HREF, MARK_BOTTOM, MARK_TOP, PlayStoreBadge, useCalm } from "./shared";
 
 function Mark({ progress }: { progress: MotionValue<number> }) {
   const tx = useTransform(progress, [0, 1], [-9, 0]);
@@ -75,6 +75,7 @@ function HeroCopy({ lock }: { lock: MotionValue<number> }) {
           Sign in to Taskquay
           <ArrowRight className="h-4 w-4" />
         </Link>
+        <PlayStoreBadge />
         <a href="#views" className="tg-btn tg-btn-ghost">
           See it move
           <ArrowDown className="h-4 w-4" />

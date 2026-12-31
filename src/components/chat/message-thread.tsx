@@ -373,14 +373,14 @@ export function MessageThread({
       <div
         ref={scrollRef}
         onScroll={onScroll}
-        className={cn("min-h-0 flex-1 overflow-y-auto py-4", px)}
+        className={cn("min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto py-4", px)}
       >
         {!thread?.loaded ? (
           <div className="flex h-full items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin text-[#B55E27] dark:text-[#E29763]" />
           </div>
         ) : (
-          <div className={cn("mx-auto flex min-h-full flex-col justify-end", !compact && "max-w-[880px]")}>
+          <div className={cn("mx-auto flex min-h-full w-full min-w-0 flex-col justify-end", !compact && "max-w-[880px]")}>
             {thread.loadingOlder && (
               <div className="flex justify-center py-2">
                 <Loader2 className="h-4 w-4 animate-spin text-[#9CA3AF]" />
@@ -806,7 +806,7 @@ function MessageRow({
     <div
       id={`msg-${m.id}`}
       className={cn(
-        "group/msg relative -mx-2 flex gap-2.5 rounded-2xl px-2 transition-colors duration-700",
+        "group/msg relative -mx-2 flex min-w-0 max-w-[calc(100%+1rem)] gap-2.5 rounded-2xl px-2 transition-colors duration-700",
         mine ? "flex-row-reverse" : "flex-row",
         grouped ? "mt-1.5" : "mt-4",
         highlighted && "bg-[#FBF2EC] dark:bg-[#2A1E17]"
@@ -918,7 +918,7 @@ function MessageRow({
               ) : (
                 <div
                   className={cn(
-                    "max-w-full overflow-hidden whitespace-pre-wrap break-words [overflow-wrap:anywhere] px-3.5 py-2 text-[13.5px] leading-[1.45]",
+                    "max-w-full overflow-hidden whitespace-pre-wrap px-3.5 py-2 text-[13.5px] leading-[1.45]",
                     bubbleRadius,
                     (isShare || media.length > 0 || m.attachments.length > 0) && "mt-1.5",
                     mine
@@ -927,6 +927,7 @@ function MessageRow({
                     m.pending && "opacity-70",
                     m.failed && "ring-1 ring-red-400"
                   )}
+                  style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}
                 >
                   <RichMessageText
                     text={displayedBodyText}

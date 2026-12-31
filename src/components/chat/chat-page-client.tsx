@@ -347,7 +347,7 @@ export function ChatPageClient() {
                   </Tooltip>
                 </div>
               </header>
-              <div className="min-h-0 flex-1">
+              <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
                 <MessageThread conversation={selected} onExit={() => select(null)} />
               </div>
             </>
